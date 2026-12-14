@@ -1,0 +1,2261 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tra cứu đơn giá VPA — Kết nối Google Sheets 2026 (v3)</title>
+  <style>
+    :root {
+      --vpa-green: #2e8b3c;
+      --vpa-green-dark: #1f6b2b;
+      --vpa-green-light: #e8f5e9;
+      --vpa-accent: #4caf50;
+      --text-main: #1e293b;
+      --text-muted: #64748b;
+      --border-color: #e2e8f0;
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* Cloud Sync Top Bar */
+    .sync-bar {
+      background: #0f172a;
+      color: #f8fafc;
+      padding: 8px 28px;
+      font-size: 12.5px;
+      border-bottom: 1px solid #1e293b;
+    }
+
+    .sync-bar-inner {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .sync-status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .status-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #94a3b8;
+      display: inline-block;
+    }
+
+    .status-dot.connected { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
+    .status-dot.syncing { background: #f59e0b; animation: pulse 1s infinite; }
+    .status-dot.error { background: #ef4444; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .sync-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .btn-sync-sm {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-sync-sm:hover {
+      background: #334155;
+      color: #ffffff;
+    }
+
+    .btn-sync-sm.primary {
+      background: var(--vpa-green);
+      border-color: var(--vpa-green);
+      color: white;
+    }
+
+    .btn-sync-sm.primary:hover {
+      background: var(--vpa-green-dark);
+    }
+
+    /* Header Section */
+    .header-wrapper {
+      background: var(--bg-card);
+      border-bottom: 1px solid var(--border-color);
+      padding: 18px 28px 16px;
+    }
+
+    .header-top {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .brand-section {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      max-width: 680px;
+    }
+
+    .vpa-logo {
+      background: #43a047;
+      color: white;
+      padding: 10px 16px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 2px 6px rgba(46, 139, 60, 0.2);
+      flex-shrink: 0;
+    }
+
+    .vpa-triangle {
+      width: 0;
+      height: 0;
+      border-left: 14px solid transparent;
+      border-right: 14px solid transparent;
+      border-bottom: 24px solid #ffffff;
+      position: relative;
+    }
+
+    .vpa-logo-text {
+      display: flex;
+      flex-direction: column;
+      line-height: 1;
+    }
+
+    .vpa-logo-text strong {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      color: #143d19;
+    }
+
+    .vpa-logo-text span {
+      font-size: 8px;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #143d19;
+      margin-top: 2px;
+    }
+
+    .title-info h1 {
+      font-size: 26px;
+      font-weight: 700;
+      color: var(--vpa-green);
+      margin-bottom: 4px;
+    }
+
+    .title-info p {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    /* KPI Metrics */
+    .kpi-group {
+      display: flex;
+      gap: 28px;
+      flex-wrap: wrap;
+    }
+
+    .kpi-item {
+      min-width: 105px;
+    }
+
+    .kpi-number {
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--vpa-green);
+      line-height: 1.2;
+    }
+
+    .kpi-label {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      max-width: 115px;
+    }
+
+    /* Filter Bar */
+    .filter-bar {
+      max-width: 1480px;
+      margin: 18px auto 0;
+      display: grid;
+      grid-template-columns: 1fr 250px 200px auto auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .search-input {
+      width: 100%;
+      padding: 10px 14px;
+      border: 1.5px solid #94a3b8;
+      border-radius: 6px;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-input:focus {
+      border-color: var(--vpa-green);
+      box-shadow: 0 0 0 3px rgba(46, 139, 60, 0.12);
+    }
+
+    .filter-select {
+      padding: 10px 12px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      background-color: white;
+      font-size: 13.5px;
+      color: var(--text-main);
+      outline: none;
+      cursor: pointer;
+    }
+
+    .btn-add-new {
+      background-color: var(--vpa-green);
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-add-new:hover {
+      background-color: var(--vpa-green-dark);
+    }
+
+    .btn-add-material {
+      background-color: #0f172a;
+      color: white;
+      border: none;
+      padding: 10px 15px;
+      border-radius: 6px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: background 0.2s;
+      white-space: nowrap;
+    }
+
+    .btn-add-material:hover {
+      background-color: #1e293b;
+    }
+
+    /* Navigation Tabs */
+    .tabs-bar {
+      max-width: 1480px;
+      margin: 16px auto 0;
+      display: flex;
+      gap: 24px;
+      border-bottom: 1px solid var(--border-color);
+      overflow-x: auto;
+    }
+
+    .tab-btn {
+      background: none;
+      border: none;
+      padding: 10px 4px;
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      position: relative;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+
+    .tab-btn.active {
+      color: var(--text-main);
+    }
+
+    .tab-btn.active::after {
+      content: "";
+      position: absolute;
+      bottom: -1px;
+      left: 0;
+      right: 0;
+      height: 2.5px;
+      background-color: var(--vpa-green);
+    }
+
+    .tab-badge {
+      font-size: 11.5px;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Main Content Layout */
+    .main-container {
+      max-width: 1480px;
+      margin: 18px auto 40px;
+      padding: 0 28px;
+    }
+
+    .controls-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .checkbox-label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      color: var(--text-main);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-label input {
+      accent-color: #2563eb;
+      width: 15px;
+      height: 15px;
+    }
+
+    .split-layout {
+      display: grid;
+      grid-template-columns: 1fr 410px;
+      gap: 22px;
+      align-items: start;
+    }
+
+    @media (max-width: 1120px) {
+      .split-layout {
+        grid-template-columns: 1fr;
+      }
+      .filter-bar {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    /* Table Card */
+    .table-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 8px;
+      overflow-x: auto;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+
+    thead th {
+      background: #f8fafc;
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 600;
+      text-align: left;
+      padding: 12px 12px;
+      border-bottom: 1px solid var(--border-color);
+      white-space: nowrap;
+    }
+
+    thead th.num, tbody td.num {
+      text-align: right;
+    }
+
+    thead th.center, tbody td.center {
+      text-align: center;
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border-color);
+      cursor: pointer;
+      transition: background-color 0.15s;
+    }
+
+    tbody tr:hover {
+      background-color: #f1f5f9;
+    }
+
+    tbody tr.selected {
+      background-color: #ecfdf5;
+    }
+
+    tbody td {
+      padding: 11px 12px;
+      vertical-align: middle;
+      font-size: 13.5px;
+    }
+
+    /* Quick Add Material Row inside Table */
+    tr.quick-add-row {
+      background-color: #f0fdf4 !important;
+      border-bottom: 2px solid #86efac;
+      cursor: default;
+    }
+
+    tr.quick-add-row td {
+      padding: 8px 8px;
+    }
+
+    .quick-input {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #94a3b8;
+      border-radius: 5px;
+      font-size: 12.5px;
+      background: #ffffff;
+      color: var(--text-main);
+      outline: none;
+    }
+
+    .quick-input:focus {
+      border-color: var(--vpa-green);
+      box-shadow: 0 0 0 2px rgba(46, 139, 60, 0.15);
+    }
+
+    .btn-quick-save {
+      background: var(--vpa-green);
+      color: white;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 5px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 0.15s;
+    }
+
+    .btn-quick-save:hover {
+      background: var(--vpa-green-dark);
+    }
+
+    .mat-code {
+      font-weight: 600;
+      color: #334155;
+      font-size: 13px;
+    }
+
+    .mat-name {
+      font-weight: 600;
+      color: var(--text-main);
+      margin-bottom: 2px;
+    }
+
+    .mat-cat {
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    .price-val {
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .min-ncc-val {
+      font-weight: 600;
+      color: var(--vpa-green);
+      font-size: 13px;
+    }
+
+    .btn-cart-mini {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      border: 1px solid #cbd5e1;
+      background: white;
+      color: var(--text-main);
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s;
+    }
+
+    .btn-cart-mini:hover {
+      border-color: var(--vpa-green);
+      color: var(--vpa-green);
+    }
+
+    .btn-cart-mini.in-cart {
+      background: #1e293b;
+      color: white;
+      border-color: #1e293b;
+    }
+
+    .btn-row-add-quote {
+      background: #e8f5e9;
+      color: var(--vpa-green-dark);
+      border: 1px solid #a7f3d0;
+      padding: 5px 9px;
+      border-radius: 5px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all 0.15s;
+    }
+
+    .btn-row-add-quote:hover {
+      background: var(--vpa-green);
+      color: white;
+      border-color: var(--vpa-green);
+    }
+
+    /* Right Detail Panel */
+    .detail-panel {
+      background: var(--bg-card);
+      border: 1px solid var(--border-color);
+      border-radius: 10px;
+      padding: 20px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+      position: sticky;
+      top: 16px;
+    }
+
+    .detail-meta-top {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .detail-title {
+      font-size: 19px;
+      font-weight: 700;
+      color: var(--text-main);
+      line-height: 1.35;
+      margin-bottom: 10px;
+    }
+
+    .detail-price-big {
+      font-size: 28px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 4px;
+    }
+
+    .detail-price-big span {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-muted);
+    }
+
+    .detail-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border-color);
+      margin-bottom: 14px;
+    }
+
+    .supplier-list {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      margin-bottom: 18px;
+      max-height: 420px;
+      overflow-y: auto;
+    }
+
+    .sup-card {
+      padding-bottom: 10px;
+      border-bottom: 1px dashed #e2e8f0;
+    }
+
+    .sup-card:last-child {
+      border-bottom: none;
+    }
+
+    .sup-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 2px;
+    }
+
+    .sup-name {
+      font-weight: 700;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+
+    .sup-price-novat {
+      font-weight: 700;
+      font-size: 13.5px;
+      color: var(--text-main);
+      white-space: nowrap;
+    }
+
+    .sup-loc {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .price-bar-bg {
+      width: 100%;
+      height: 5px;
+      background: #e2e8f0;
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 6px;
+    }
+
+    .price-bar-fill {
+      height: 100%;
+      background: var(--vpa-green);
+      border-radius: 99px;
+    }
+
+    .sup-terms {
+      font-size: 11.5px;
+      color: #475569;
+    }
+
+    .detail-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .btn-cart-action {
+      width: 100%;
+      padding: 11px 16px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 13.5px;
+      cursor: pointer;
+      border: none;
+      transition: all 0.2s;
+    }
+
+    .btn-cart-action.add {
+      background: var(--vpa-green);
+      color: white;
+    }
+
+    .btn-cart-action.add:hover {
+      background: var(--vpa-green-dark);
+    }
+
+    .btn-cart-action.added {
+      background: #1e293b;
+      color: white;
+    }
+
+    .btn-cart-action.added:hover {
+      background: #dc2626;
+    }
+
+    .btn-detail-quote {
+      width: 100%;
+      padding: 9px 14px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 13px;
+      cursor: pointer;
+      background: #f1f5f9;
+      color: var(--text-main);
+      border: 1px solid #cbd5e1;
+      transition: all 0.15s;
+    }
+
+    .btn-detail-quote:hover {
+      background: #e2e8f0;
+    }
+
+    /* Secondary Views (Tabs) */
+    .tab-view {
+      display: none;
+    }
+    .tab-view.active {
+      display: block;
+    }
+
+    .cart-summary-box {
+      background: var(--vpa-green-light);
+      border: 1px solid #bbf7d0;
+      border-radius: 8px;
+      padding: 16px 20px;
+      margin-top: 16px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .btn-export {
+      background: #0f172a;
+      color: white;
+      border: none;
+      padding: 9px 16px;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      background: white;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+    }
+
+    .modal-box h3 {
+      font-size: 18px;
+      color: var(--vpa-green);
+      margin-bottom: 12px;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .form-group.full {
+      grid-column: span 2;
+    }
+
+    .form-group label {
+      font-size: 12px;
+      font-weight: 600;
+      color: #334155;
+    }
+
+    .form-group input, .form-group select {
+      padding: 8px 10px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      font-size: 13.5px;
+    }
+
+    .code-box {
+      background: #0f172a;
+      color: #e2e8f0;
+      padding: 12px;
+      border-radius: 6px;
+      font-family: Consolas, Monaco, monospace;
+      font-size: 11.5px;
+      max-height: 220px;
+      overflow: auto;
+      white-space: pre;
+      margin-top: 6px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn-cancel {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 22px;
+      right: 22px;
+      background: #14532d;
+      color: white;
+      padding: 11px 18px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.2);
+      opacity: 0;
+      transform: translateY(10px);
+      pointer-events: none;
+      transition: all 0.25s;
+      z-index: 200;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CLOUD SYNC BAR -->
+  <div class="sync-bar">
+    <div class="sync-bar-inner">
+      <div class="sync-status">
+        <span class="status-dot" id="syncDot"></span>
+        <span id="syncText">Chế độ lưu cục bộ (Chưa cấu hình URL Google Sheets Web App)</span>
+      </div>
+      <div class="sync-actions">
+        <button class="btn-sync-sm" onclick="syncFromGoogleSheets(true)" title="Tải dữ liệu mới nhất từ Google Sheets">↻ Tải lại từ Sheets</button>
+        <button class="btn-sync-sm" onclick="pushAllToGoogleSheets()" title="Đẩy toàn bộ danh mục hiện tại lên Google Sheets">↑ Đẩy dữ liệu mẫu lên Sheets</button>
+        <button class="btn-sync-sm primary" onclick="openConfigModal()">⚙ Kết nối Google Sheets URL</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOP HEADER -->
+  <div class="header-wrapper">
+    <div class="header-top">
+      <div class="brand-section">
+        <div class="vpa-logo">
+          <div class="vpa-triangle"></div>
+          <div class="vpa-logo-text">
+            <strong>VPA</strong>
+            <span>CONSTRUCTION</span>
+          </div>
+        </div>
+        <div class="title-info">
+          <h1>Tra cứu đơn giá vật tư VPA</h1>
+          <p>Đơn giá chuẩn trước VAT, so sánh nhà cung cấp và hồ sơ báo giá gốc — đồng bộ trực tiếp Google Sheets.</p>
+        </div>
+      </div>
+
+      <div class="kpi-group">
+        <div class="kpi-item">
+          <div class="kpi-number" id="kpiTotal">0</div>
+          <div class="kpi-label">mã đơn giá chuẩn</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-number" id="kpiActive">0</div>
+          <div class="kpi-label">mã đang áp dụng có giá</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-number" id="kpiQuotes">0</div>
+          <div class="kpi-label">dòng báo giá NCC</div>
+        </div>
+        <div class="kpi-item">
+          <div class="kpi-number" id="kpiDocs">105</div>
+          <div class="kpi-label">hồ sơ gốc, đến 11/12/2026</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FILTER BAR -->
+    <div class="filter-bar">
+      <input type="text" id="searchInput" class="search-input" placeholder="Tìm tên vật tư, mã TN, nhà cung cấp, địa điểm... (gõ không dấu cũng được)" />
+      
+      <select id="categoryFilter" class="filter-select">
+        <option value="ALL">Tất cả nhóm vật tư</option>
+        <option value="01. Vật tư thô & Xây trát">01. Vật tư thô & Xây trát</option>
+        <option value="02. Bê tông, Cốt liệu & Ván khuôn">02. Bê tông, Cốt liệu & Ván khuôn</option>
+        <option value="03. Thép xây dựng (Cốt thép)">03. Thép xây dựng (Cốt thép)</option>
+        <option value="04. Hạ tầng & Cấp thoát nước">04. Hạ tầng & Cấp thoát nước</option>
+        <option value="05. Kết cấu thép & Tôn bao che">05. Kết cấu thép & Tôn bao che</option>
+      </select>
+
+      <select id="regionFilter" class="filter-select">
+        <option value="ALL">Tất cả khu vực</option>
+        <option value="Miền Bắc (HN/HY/VP)">Miền Bắc (HN/HY/VP)</option>
+        <option value="Bắc Ninh / Hưng Yên">Bắc Ninh / Hưng Yên</option>
+        <option value="Thái Nguyên / Vĩnh Phúc">Thái Nguyên / Vĩnh Phúc</option>
+      </select>
+
+      <button class="btn-add-material" onclick="openNewMaterialModal()">+ Thêm mã vật tư</button>
+      <button class="btn-add-new" onclick="openQuoteModal()">+ Cập nhật báo giá NCC</button>
+    </div>
+
+    <!-- TABS -->
+    <div class="tabs-bar">
+      <button class="tab-btn active" data-tab="tab-std" onclick="switchTab('tab-std', this)">
+        Đơn giá chuẩn <span class="tab-badge" id="badgeStd">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-compare" onclick="switchTab('tab-compare', this)">
+        So sánh NCC <span class="tab-badge" id="badgeCompare">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-quotes" onclick="switchTab('tab-quotes', this)">
+        Báo giá thực tế <span class="tab-badge" id="badgeQuotes">0</span>
+      </button>
+      <button class="tab-btn" data-tab="tab-cart" onclick="switchTab('tab-cart', this)">
+        Giỏ chào giá <span class="tab-badge" id="badgeCart">0</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- MAIN CONTENT -->
+  <div class="main-container">
+    
+    <!-- TAB 1: ĐƠN GIÁ CHUẨN -->
+    <div id="tab-std" class="tab-view active">
+      <div class="controls-row">
+        <label class="checkbox-label">
+          <input type="checkbox" id="hideInactiveChk" checked onchange="renderAll()" />
+          <span>Ẩn mã chưa có giá hoặc ngừng dùng (<span id="inactiveCount">0</span> mã) · bấm một dòng để xem so sánh NCC</span>
+        </label>
+        <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+          <button class="btn-export" style="background:#334155;" onclick="resetDefaultData()" title="Khôi phục dữ liệu mẫu ban đầu">Khôi phục mặc định</button>
+          <button class="btn-export" onclick="exportCSV()">Xuất file CSV báo giá hiện tại</button>
+        </div>
+      </div>
+
+      <div class="split-layout">
+        <!-- Left Table -->
+        <div class="table-card">
+          <table>
+            <thead>
+              <tr>
+                <th style="width: 74px;">Mã</th>
+                <th>Tên vật tư / quy cách</th>
+                <th class="center" style="width: 58px;">ĐVT</th>
+                <th class="num" style="width: 125px;">Đơn giá chuẩn</th>
+                <th class="num" style="width: 115px;">Thấp nhất NCC</th>
+                <th style="width: 130px;">Khu vực</th>
+                <th class="center" style="width: 96px;">Cập nhật</th>
+                <th class="center" style="width: 44px;">Giỏ</th>
+                <th class="center" style="width: 96px; color: #166534;">Thêm vật tư / Giá</th>
+              </tr>
+            </thead>
+            <tbody id="stdTableBody"></tbody>
+          </table>
+        </div>
+
+        <!-- Right Detail Card -->
+        <div class="detail-panel" id="detailPanel"></div>
+      </div>
+    </div>
+
+    <!-- TAB 2: SO SÁNH NCC -->
+    <div id="tab-compare" class="tab-view">
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã VT</th>
+              <th>Tên vật tư</th>
+              <th class="center">ĐVT</th>
+              <th class="num">Đơn giá chuẩn VPA</th>
+              <th class="num">Giá NCC Thấp nhất</th>
+              <th class="num">Chênh lệch an toàn</th>
+              <th>Nhà cung cấp tốt nhất</th>
+              <th class="center">Số báo giá</th>
+            </tr>
+          </thead>
+          <tbody id="compareTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: BÁO GIÁ THỰC TẾ -->
+    <div id="tab-quotes" class="tab-view">
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã VT</th>
+              <th>Vật tư</th>
+              <th>Nhà cung cấp / Đại lý</th>
+              <th>Địa điểm</th>
+              <th class="num">Giá gồm VAT</th>
+              <th class="center">VAT</th>
+              <th class="num">Giá trước VAT</th>
+              <th class="center">Ngày BG</th>
+              <th>Điều kiện giao hàng & Thanh toán</th>
+            </tr>
+          </thead>
+          <tbody id="quotesTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: GIỎ CHÀO GIÁ -->
+    <div id="tab-cart" class="tab-view">
+      <div class="table-card">
+        <table>
+          <thead>
+            <tr>
+              <th>Mã VT</th>
+              <th>Tên vật tư / Quy cách</th>
+              <th class="center">ĐVT</th>
+              <th class="num">Đơn giá gốc (Trước VAT)</th>
+              <th class="num" style="width: 130px;">Khối lượng</th>
+              <th class="num" style="width: 120px;">Hệ số thầu</th>
+              <th class="num">Đơn giá chào thầu</th>
+              <th class="num">Thành tiền (Trước VAT)</th>
+              <th class="center">Xóa</th>
+            </tr>
+          </thead>
+          <tbody id="cartTableBody"></tbody>
+        </table>
+      </div>
+
+      <div class="cart-summary-box">
+        <div>
+          <div style="font-size: 13px; color: #166534;">Tổng giá trị dự toán vật tư trong giỏ chào giá (Chưa bao gồm VAT 8%):</div>
+          <div style="font-size: 24px; font-weight: 800; color: #14532d;" id="cartTotalVal">0 đ</div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="btn-export" onclick="exportCartCSV()">Xuất bảng chào giá (.CSV)</button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- MODAL 1: CẤU HÌNH GOOGLE SHEETS WEB APP URL & MÃ APPS SCRIPT -->
+  <div class="modal-backdrop" id="configModal">
+    <div class="modal-box">
+      <h3>Kết nối Google Sheets Web App URL</h3>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Dán URL Ứng dụng web (Google Apps Script Exec URL) *</label>
+          <input type="text" id="cfgApiUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        </div>
+        <div class="form-group">
+          <label>Mã bảo mật API (Tùy chọn, khớp với Script)</label>
+          <input type="text" id="cfgApiToken" placeholder="VD: VPA2026" />
+        </div>
+        <div class="form-group">
+          <label>Tự động tải lại mỗi (giây)</label>
+          <select id="cfgAutoRefresh">
+            <option value="0">Tắt (Chỉ tải khi mở trang / bấm nút)</option>
+            <option value="30" selected>30 giây</option>
+            <option value="60">60 giây</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <div style="display:flex; justify-content:space-between; align-items:center;">
+            <label>Mã Google Apps Script mẫu (Dán vào Tiện ích mở rộng → Apps Script)</label>
+            <button type="button" class="btn-sync-sm primary" onclick="copyAppsScriptCode()">Sao chép mã Script</button>
+          </div>
+          <div class="code-box" id="appsScriptTemplate">const API_TOKEN = "VPA2026"; // Đổi hoặc để trống "" nếu không dùng mật khẩu
+
+function doGet(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const vtSheet = getOrCreateSheet_(ss, "VatTu", ["code","category","name","unit","stdPrice","region","updated","active","inCart","cartQty","cartMarkup"]);
+  const bgSheet = getOrCreateSheet_(ss, "BaoGiaNCC", ["code","supplier","loc","date","priceVat","vat","priceNoVat","terms"]);
+
+  const vtRows = sheetToObjects_(vtSheet);
+  const bgRows = sheetToObjects_(bgSheet);
+
+  const materials = vtRows.map(v => ({
+    code: String(v.code || "").trim(),
+    category: String(v.category || ""),
+    name: String(v.name || ""),
+    unit: String(v.unit || ""),
+    stdPrice: Number(v.stdPrice) || 0,
+    region: String(v.region || ""),
+    updated: String(v.updated || ""),
+    active: v.active === true || String(v.active).toUpperCase() === "TRUE",
+    inCart: v.inCart === true || String(v.inCart).toUpperCase() === "TRUE",
+    cartQty: Number(v.cartQty) || 1,
+    cartMarkup: Number(v.cartMarkup) || 1.05,
+    quotes: bgRows.filter(q => String(q.code).trim() === String(v.code).trim()).map(q => ({
+      supplier: String(q.supplier || ""),
+      loc: String(q.loc || ""),
+      date: String(q.date || ""),
+      priceVat: Number(q.priceVat) || 0,
+      vat: Number(q.vat) || 0.08,
+      priceNoVat: Number(q.priceNoVat) || 0,
+      terms: String(q.terms || "")
+    }))
+  }));
+
+  return ContentService.createTextOutput(JSON.stringify({ ok: true, materials }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function doPost(e) {
+  const payload = JSON.parse(e.postData.contents || "{}");
+  if (API_TOKEN && payload.token !== API_TOKEN) {
+    return ContentService.createTextOutput(JSON.stringify({ ok: false, error: "Sai mã bảo mật API" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const vtSheet = getOrCreateSheet_(ss, "VatTu", ["code","category","name","unit","stdPrice","region","updated","active","inCart","cartQty","cartMarkup"]);
+  const bgSheet = getOrCreateSheet_(ss, "BaoGiaNCC", ["code","supplier","loc","date","priceVat","vat","priceNoVat","terms"]);
+
+  if (payload.action === "addMaterial") {
+    const m = payload.material;
+    vtSheet.appendRow([m.code, m.category, m.name, m.unit, m.stdPrice, m.region, m.updated, m.active, m.inCart, m.cartQty, m.cartMarkup]);
+  } else if (payload.action === "addQuote") {
+    const q = payload.quote;
+    bgSheet.appendRow([payload.code, q.supplier, q.loc, q.date, q.priceVat, q.vat, q.priceNoVat, q.terms]);
+    updateMaterialRow_(vtSheet, payload.code, { updated: q.date, stdPriceIfZero: q.priceNoVat });
+  } else if (payload.action === "updateCart") {
+    updateMaterialRow_(vtSheet, payload.code, { inCart: payload.inCart, cartQty: payload.cartQty, cartMarkup: payload.cartMarkup });
+  } else if (payload.action === "syncAll") {
+    vtSheet.clearContents();
+    bgSheet.clearContents();
+    vtSheet.appendRow(["code","category","name","unit","stdPrice","region","updated","active","inCart","cartQty","cartMarkup"]);
+    bgSheet.appendRow(["code","supplier","loc","date","priceVat","vat","priceNoVat","terms"]);
+    (payload.materials || []).forEach(m => {
+      vtSheet.appendRow([m.code, m.category, m.name, m.unit, m.stdPrice, m.region, m.updated, m.active, m.inCart, m.cartQty, m.cartMarkup]);
+      (m.quotes || []).forEach(q => {
+        bgSheet.appendRow([m.code, q.supplier, q.loc, q.date, q.priceVat, q.vat, q.priceNoVat, q.terms]);
+      });
+    });
+  }
+
+  return ContentService.createTextOutput(JSON.stringify({ ok: true }))
+    .setMimeType(ContentService.MimeType.JSON);
+}
+
+function getOrCreateSheet_(ss, name, headers) {
+  let sh = ss.getSheetByName(name);
+  if (!sh) {
+    sh = ss.insertSheet(name);
+    sh.appendRow(headers);
+  } else if (sh.getLastRow() === 0) {
+    sh.appendRow(headers);
+  }
+  return sh;
+}
+
+function sheetToObjects_(sh) {
+  const data = sh.getDataRange().getValues();
+  if (data.length < 2) return [];
+  const headers = data[0];
+  return data.slice(1).filter(r => r[0] !== "").map(r => {
+    const obj = {};
+    headers.forEach((h, i) => obj[h] = r[i]);
+    return obj;
+  });
+}
+
+function updateMaterialRow_(sh, code, updates) {
+  const data = sh.getDataRange().getValues();
+  for (let i = 1; i < data.length; i++) {
+    if (String(data[i][0]).trim() === String(code).trim()) {
+      if (updates.stdPriceIfZero && Number(data[i][4]) === 0) {
+        sh.getRange(i + 1, 5).setValue(updates.stdPriceIfZero);
+        sh.getRange(i + 1, 8).setValue(true);
+      }
+      if (updates.updated !== undefined) sh.getRange(i + 1, 7).setValue(updates.updated);
+      if (updates.inCart !== undefined) sh.getRange(i + 1, 9).setValue(updates.inCart);
+      if (updates.cartQty !== undefined) sh.getRange(i + 1, 10).setValue(updates.cartQty);
+      if (updates.cartMarkup !== undefined) sh.getRange(i + 1, 11).setValue(updates.cartMarkup);
+      break;
+    }
+  }
+}</div>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeConfigModal()">Đóng</button>
+        <button class="btn-add-new" onclick="saveConfig()">Lưu cấu hình & Kết nối ngay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 2: THÊM MÃ VẬT TƯ MỚI -->
+  <div class="modal-backdrop" id="newMatModal">
+    <div class="modal-box">
+      <h3>Thêm chủng loại vật tư mới vào danh mục</h3>
+      <div class="form-grid">
+        <div class="form-group">
+          <label>Mã vật tư (Tự gợi ý)</label>
+          <input type="text" id="nmCode" placeholder="VD: VL019" />
+        </div>
+        <div class="form-group">
+          <label>Đơn vị tính (ĐVT)</label>
+          <input type="text" id="nmUnit" placeholder="VD: m3, kg, m2, cái..." />
+        </div>
+        <div class="form-group full">
+          <label>Nhóm vật tư</label>
+          <select id="nmCategory">
+            <option value="01. Vật tư thô & Xây trát">01. Vật tư thô & Xây trát</option>
+            <option value="02. Bê tông, Cốt liệu & Ván khuôn">02. Bê tông, Cốt liệu & Ván khuôn</option>
+            <option value="03. Thép xây dựng (Cốt thép)">03. Thép xây dựng (Cốt thép)</option>
+            <option value="04. Hạ tầng & Cấp thoát nước">04. Hạ tầng & Cấp thoát nước</option>
+            <option value="05. Kết cấu thép & Tôn bao che">05. Kết cấu thép & Tôn bao che</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Tên vật tư / Quy cách kỹ thuật *</label>
+          <input type="text" id="nmName" placeholder="VD: Bê tông thương phẩm M250 (đá 1x2)" />
+        </div>
+        <div class="form-group">
+          <label>Đơn giá chuẩn trước VAT (đ) *</label>
+          <input type="number" id="nmPrice" placeholder="VD: 1420000" />
+        </div>
+        <div class="form-group">
+          <label>Khu vực áp dụng</label>
+          <select id="nmRegion">
+            <option value="Miền Bắc (HN/HY/VP)">Miền Bắc (HN/HY/VP)</option>
+            <option value="Bắc Ninh / Hưng Yên">Bắc Ninh / Hưng Yên</option>
+            <option value="Thái Nguyên / Vĩnh Phúc">Thái Nguyên / Vĩnh Phúc</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Ngày cập nhật</label>
+          <input type="text" id="nmDate" value="11/12/2026" />
+        </div>
+        <div class="form-group">
+          <label>Thêm luôn vào Giỏ chào giá?</label>
+          <select id="nmInCart">
+            <option value="false">Chưa thêm</option>
+            <option value="true">Có, thêm ngay vào giỏ</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeNewMaterialModal()">Hủy bỏ</button>
+        <button class="btn-add-new" onclick="saveNewMaterial()">Lưu vật tư mới</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: THÊM BÁO GIÁ NCC MỚI -->
+  <div class="modal-backdrop" id="quoteModal">
+    <div class="modal-box">
+      <h3>Cập nhật báo giá nhà cung cấp mới</h3>
+      <div class="form-grid">
+        <div class="form-group full">
+          <label>Chọn mã vật tư</label>
+          <select id="mMatCode"></select>
+        </div>
+        <div class="form-group full">
+          <label>Tên nhà cung cấp / Đại lý *</label>
+          <input type="text" id="mSupplier" placeholder="VD: Thép Hòa Phát - ĐL Cấp 1 Minh Ngọc" />
+        </div>
+        <div class="form-group">
+          <label>Khu vực / Địa điểm giao</label>
+          <input type="text" id="mLocation" placeholder="VD: Hưng Yên (KCN Như Quỳnh)" />
+        </div>
+        <div class="form-group">
+          <label>Ngày báo giá</label>
+          <input type="text" id="mDate" value="11/12/2026" />
+        </div>
+        <div class="form-group">
+          <label>Đơn giá gồm VAT (đ) *</label>
+          <input type="number" id="mPriceVat" placeholder="VD: 16500" />
+        </div>
+        <div class="form-group">
+          <label>Thuế suất VAT (%)</label>
+          <select id="mVatRate">
+            <option value="0.08">8%</option>
+            <option value="0.10">10%</option>
+            <option value="0">0%</option>
+          </select>
+        </div>
+        <div class="form-group full">
+          <label>Điều kiện giao hàng & Thanh toán</label>
+          <input type="text" id="mTerms" placeholder="VD: Giao chân CT, thanh toán 100%" />
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn-cancel" onclick="closeQuoteModal()">Hủy bỏ</button>
+        <button class="btn-add-new" onclick="saveNewQuote()">Lưu báo giá</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast">Đã lưu dữ liệu!</div>
+
+  <script>
+    // =========================================================================
+    // CẤU HÌNH GOOGLE SHEETS WEB APP URL
+    // Bạn có thể dán trực tiếp link exec vào dòng dưới đây trước khi up lên web
+    // để tất cả các máy khác mở lên là kết nối tự động ngay không cần cài đặt:
+    // =========================================================================
+    const HARDCODED_SHEETS_URL = ""; 
+    const HARDCODED_API_TOKEN  = "VPA2026";
+
+    const STORAGE_KEY = "VPA_MATERIALS_DATA_V3";
+    const CONFIG_KEY  = "VPA_SHEETS_CONFIG_V3";
+
+    const defaultMaterials = [
+      {
+        code: "VL001",
+        category: "03. Thép xây dựng (Cốt thép)",
+        name: "Thép xây dựng CB300/CB400 (giá bình quân)",
+        unit: "kg",
+        stdPrice: 15370,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: true,
+        cartQty: 45000,
+        cartMarkup: 1.05,
+        quotes: [
+          { supplier: "Thép Việt Đức (VGS) - Nhà máy Bình Xuyên", loc: "Vĩnh Phúc (KCN Bình Xuyên)", date: "28/10/2026", priceVat: 16450, vat: 0.08, priceNoVat: 15231, terms: "16.450 đ/kg gồm VAT 8%, lấy tại kho Vĩnh Phúc" },
+          { supplier: "Thép Việt Ý (VIS) - Đại lý Hưng Yên", loc: "Bắc Ninh / Hưng Yên", date: "25/10/2026", priceVat: 16550, vat: 0.08, priceNoVat: 15324, terms: "16.550 đ/kg gồm VAT 8%, hạ hàng bằng cẩu tự hành" },
+          { supplier: "Thép Hòa Phát - ĐL Cấp 1 Minh Ngọc", loc: "Hưng Yên (KCN Như Quỳnh)", date: "27/10/2026", priceVat: 16600, vat: 0.08, priceNoVat: 15370, terms: "16.600 đ/kg gồm VAT 8%, giao chân CT, thanh toán 100%" },
+          { supplier: "Thép Thái Nguyên (TISCO) - CN Phố Yên", loc: "Thái Nguyên (KCN Tân Phú)", date: "26/10/2026", priceVat: 16750, vat: 0.08, priceNoVat: 15509, terms: "16.750 đ/kg gồm VAT 8%, giao tận chân CT Thái Nguyên" }
+        ]
+      },
+      {
+        code: "VL002",
+        category: "03. Thép xây dựng (Cốt thép)",
+        name: "Thép cuộn trơn CB240-T Phi 6, Phi 8",
+        unit: "kg",
+        stdPrice: 15250,
+        region: "Bắc Ninh / Hưng Yên",
+        updated: "28/10/2026",
+        active: true,
+        inCart: false,
+        cartQty: 5000,
+        cartMarkup: 1.05,
+        quotes: [
+          { supplier: "Thép Việt Đức (VGS) - Nhà máy Bình Xuyên", loc: "Vĩnh Phúc", date: "28/10/2026", priceVat: 16362, vat: 0.08, priceNoVat: 15150, terms: "16.362 đ/kg gồm VAT 8%, bốc tại kho nhà máy" },
+          { supplier: "Thép Hòa Phát - ĐL Cấp 1 Minh Ngọc", loc: "Hưng Yên", date: "27/10/2026", priceVat: 16470, vat: 0.08, priceNoVat: 15250, terms: "16.470 đ/kg gồm VAT 8%, giao chân công trình" }
+        ]
+      },
+      {
+        code: "VL006",
+        category: "01. Vật tư thô & Xây trát",
+        name: "Xi măng PCB40 Hoàng Thạch / Bút Sơn (bao 50kg)",
+        unit: "kg",
+        stdPrice: 1680,
+        region: "Bắc Ninh / Hưng Yên",
+        updated: "15/11/2026",
+        active: true,
+        inCart: false,
+        cartQty: 20000,
+        cartMarkup: 1.06,
+        quotes: [
+          { supplier: "NPP Xi măng Hoàng Thạch - Quế Võ", loc: "Bắc Ninh (Quế Võ)", date: "15/11/2026", priceVat: 1814, vat: 0.08, priceNoVat: 1680, terms: "1.814 đ/kg gồm VAT 8%, bốc xếp chân công trình" }
+        ]
+      },
+      {
+        code: "VL008",
+        category: "01. Vật tư thô & Xây trát",
+        name: "Đá 1x2 xanh Hà Nam / Hòa Bình đổ bê tông",
+        unit: "m3",
+        stdPrice: 435000,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "20/11/2026",
+        active: true,
+        inCart: false,
+        cartQty: 150,
+        cartMarkup: 1.08,
+        quotes: [
+          { supplier: "Mỏ đá Kiện Khê - Thanh Liêm", loc: "Hà Nam / Hưng Yên", date: "20/11/2026", priceVat: 469800, vat: 0.08, priceNoVat: 435000, terms: "469.800 đ/m3 gồm VAT 8%, giao xe ben 20m3" }
+        ]
+      },
+      {
+        code: "VL009",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Cấp phối đá dăm (Base) - khối rời",
+        unit: "m3",
+        stdPrice: 545093,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: true,
+        cartQty: 320,
+        cartMarkup: 1.08,
+        quotes: [
+          { supplier: "VLXD Kinh Bắc - Mỏ đá Hòa Bình", loc: "Miền Bắc (HN/HY/VP)", date: "27/10/2026", priceVat: 588700, vat: 0.08, priceNoVat: 545093, terms: "588.700 đ/m3 gồm VAT 8%, đo thùng xe tại CT" },
+          { supplier: "Công ty Khoáng sản Hà Nam", loc: "Hà Nam / Hưng Yên", date: "26/10/2026", priceVat: 599400, vat: 0.08, priceNoVat: 555000, terms: "599.400 đ/m3 gồm VAT 8%, bán kính 40km" }
+        ]
+      },
+      {
+        code: "VL010",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Cát san nền - khối rời",
+        unit: "m3",
+        stdPrice: 391019,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: false,
+        cartQty: 500,
+        cartMarkup: 1.08,
+        quotes: [
+          { supplier: "Vận tải Thủy Bộ Sông Hồng", loc: "Miền Bắc (HN/HY/VP)", date: "27/10/2026", priceVat: 422300, vat: 0.08, priceNoVat: 391019, terms: "422.300 đ/m3 gồm VAT 8%, bơm cát hố móng" },
+          { supplier: "VLXD Đại An Hưng Yên", loc: "Hưng Yên (Văn Lâm)", date: "25/10/2026", priceVat: 432000, vat: 0.08, priceNoVat: 400000, terms: "432.000 đ/m3 gồm VAT 8%, giao xe ben 15m3" }
+        ]
+      },
+      {
+        code: "VL011",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Lớp nilon dưới sàn, công tác bảo dưỡng bê tông",
+        unit: "m2",
+        stdPrice: 2500,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: false,
+        cartQty: 1200,
+        cartMarkup: 1.05,
+        quotes: [
+          { supplier: "Nhựa Bao Bì Thăng Long", loc: "Hà Nội (Sóc Sơn)", date: "27/10/2026", priceVat: 2700, vat: 0.08, priceNoVat: 2500, terms: "2.700 đ/m2 gồm VAT 8%, cuộn khổ 4m" }
+        ]
+      },
+      {
+        code: "VL012",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Bê tông thương phẩm M100 (cát công trình)",
+        unit: "m3",
+        stdPrice: 1344722,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: false,
+        cartQty: 100,
+        cartMarkup: 1.06,
+        quotes: [
+          { supplier: "Bê tông Chèm - Trạm Bắc Ninh", loc: "Bắc Ninh (Tiên Sơn)", date: "27/10/2026", priceVat: 1452300, vat: 0.08, priceNoVat: 1344722, terms: "1.452.300 đ/m3 gồm VAT 8%, bao gồm bơm cần 37m" },
+          { supplier: "Bê tông Việt Hàn - Trạm Hưng Yên", loc: "Hưng Yên (Yên Mỹ)", date: "26/10/2026", priceVat: 1479600, vat: 0.08, priceNoVat: 1370000, terms: "1.479.600 đ/m3 gồm VAT 8%, công nợ 30 ngày" }
+        ]
+      },
+      {
+        code: "VL013",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Bê tông thương phẩm M350 (cát vàng 50%)",
+        unit: "m3",
+        stdPrice: 1500000,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: true,
+        cartQty: 280,
+        cartMarkup: 1.06,
+        quotes: [
+          { supplier: "Bê tông Chèm - Trạm Bắc Ninh", loc: "Bắc Ninh (Tiên Sơn)", date: "27/10/2026", priceVat: 1620000, vat: 0.08, priceNoVat: 1500000, terms: "1.620.000 đ/m3 gồm VAT 8%, cát vàng 50%, phụ gia R7" },
+          { supplier: "Bê tông Xuân Mai - Trạm Hà Nội", loc: "Hà Nội (Long Biên)", date: "28/10/2026", priceVat: 1652400, vat: 0.08, priceNoVat: 1530000, terms: "1.652.400 đ/m3 gồm VAT 8%, giao đêm không phụ thu" }
+        ]
+      },
+      {
+        code: "VL014",
+        category: "02. Bê tông, Cốt liệu & Ván khuôn",
+        name: "Thi công trụ, giằng tường",
+        unit: "m",
+        stdPrice: 100000,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "27/10/2026",
+        active: true,
+        inCart: false,
+        cartQty: 250,
+        cartMarkup: 1.10,
+        quotes: [
+          { supplier: "Tổ đội Thi công Cơ giới VPA", loc: "Miền Bắc (HN/HY/VP)", date: "27/10/2026", priceVat: 108000, vat: 0.08, priceNoVat: 100000, terms: "108.000 đ/m gồm VAT 8%, khoán gọn nhân công + máy" }
+        ]
+      },
+      {
+        code: "VL017",
+        category: "04. Hạ tầng & Cấp thoát nước",
+        name: "Ống thép mạ kẽm Hòa Phát DN125 (Phi 141.3x3.96mm)",
+        unit: "m",
+        stdPrice: 412000,
+        region: "Thái Nguyên / Vĩnh Phúc",
+        updated: "05/12/2026",
+        active: true,
+        inCart: false,
+        cartQty: 180,
+        cartMarkup: 1.05,
+        quotes: [
+          { supplier: "Ống thép Hòa Phát - ĐL Thái Nguyên", loc: "Thái Nguyên (Phổ Yên)", date: "05/12/2026", priceVat: 444960, vat: 0.08, priceNoVat: 412000, terms: "444.960 đ/m gồm VAT 8%, cây dài 6m, kèm CO/CQ" }
+        ]
+      },
+      {
+        code: "VL018",
+        category: "05. Kết cấu thép & Tôn bao che",
+        name: "Tôn mạ màu 0.45mm 5 sóng công nghiệp (Mẫu cũ)",
+        unit: "m2",
+        stdPrice: 0,
+        region: "Miền Bắc (HN/HY/VP)",
+        updated: "15/09/2026",
+        active: false,
+        inCart: false,
+        cartQty: 0,
+        cartMarkup: 1.05,
+        quotes: []
+      }
+    ];
+
+    function loadConfig() {
+      let cfg = {
+        apiUrl: HARDCODED_SHEETS_URL,
+        token: HARDCODED_API_TOKEN,
+        autoRefreshSec: 30
+      };
+      try {
+        const saved = localStorage.getItem(CONFIG_KEY);
+        if (saved) {
+          const parsed = JSON.parse(saved);
+          if (parsed.apiUrl) cfg.apiUrl = parsed.apiUrl;
+          if (parsed.token !== undefined) cfg.token = parsed.token;
+          if (parsed.autoRefreshSec !== undefined) cfg.autoRefreshSec = Number(parsed.autoRefreshSec);
+        }
+      } catch (e) {}
+      return cfg;
+    }
+
+    function saveConfigToStorage(cfg) {
+      try {
+        localStorage.setItem(CONFIG_KEY, JSON.stringify(cfg));
+      } catch (e) {}
+    }
+
+    function loadMaterials() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) return JSON.parse(saved);
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(defaultMaterials));
+    }
+
+    function saveMaterialsLocal() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(materials));
+      } catch (e) {}
+    }
+
+    let appConfig = loadConfig();
+    let materials = loadMaterials();
+    let selectedCode = "VL001";
+    let refreshTimer = null;
+
+    function setSyncStatus(state, text) {
+      const dot = document.getElementById("syncDot");
+      const label = document.getElementById("syncText");
+      dot.className = "status-dot " + (state || "");
+      label.textContent = text;
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2800);
+    }
+
+    // =========================================================================
+    // KẾT NỐI ĐỌC / GHI GOOGLE SHEETS QUA WEB APP URL
+    // =========================================================================
+    async function syncFromGoogleSheets(manual = false) {
+      if (!appConfig.apiUrl) {
+        setSyncStatus("", "Chế độ lưu cục bộ (Chưa cấu hình URL Google Sheets Web App)");
+        return;
+      }
+      setSyncStatus("syncing", "Đang tải dữ liệu mới nhất từ Google Sheets...");
+      try {
+        const url = new URL(appConfig.apiUrl);
+        url.searchParams.set("t", Date.now());
+        const res = await fetch(url.toString(), { method: "GET" });
+        const data = await res.json();
+        if (data && data.ok && Array.isArray(data.materials)) {
+          if (data.materials.length > 0) {
+            materials = data.materials;
+            saveMaterialsLocal();
+            renderAll();
+          }
+          const nowStr = new Date().toLocaleTimeString("vi-VN");
+          setSyncStatus("connected", `Đã đồng bộ Google Sheets lúc ${nowStr} (${data.materials.length} mã vật tư)`);
+          if (manual) showToast("Đã tải dữ liệu mới nhất từ Google Sheets!");
+        } else {
+          setSyncStatus("error", "Không đọc được dữ liệu từ Google Sheets (kiểm tra cấu trúc tab).");
+        }
+      } catch (err) {
+        setSyncStatus("error", "Lỗi kết nối Google Sheets Web App URL. Đang hiển thị bản lưu tạm.");
+      }
+    }
+
+    async function postToGoogleSheets(payload) {
+      if (!appConfig.apiUrl) return false;
+      setSyncStatus("syncing", "Đang ghi dữ liệu lên Google Sheets...");
+      try {
+        const body = JSON.stringify({ ...payload, token: appConfig.token || "" });
+        // Dùng text/plain để tránh lỗi CORS preflight OPTIONS với Google Apps Script
+        const res = await fetch(appConfig.apiUrl, {
+          method: "POST",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body
+        });
+        const data = await res.json();
+        if (data && data.ok) {
+          const nowStr = new Date().toLocaleTimeString("vi-VN");
+          setSyncStatus("connected", `Đã ghi thành công lên Google Sheets lúc ${nowStr}`);
+          return true;
+        } else {
+          setSyncStatus("error", "Google Sheets từ chối ghi: " + (data.error || "Lỗi không xác định"));
+          return false;
+        }
+      } catch (err) {
+        setSyncStatus("error", "Không thể gửi dữ liệu lên Google Sheets. Đã lưu cục bộ trên máy.");
+        return false;
+      }
+    }
+
+    async function pushAllToGoogleSheets() {
+      if (!appConfig.apiUrl) {
+        openConfigModal();
+        return;
+      }
+      if (!confirm("Đẩy toàn bộ danh sách vật tư và báo giá hiện tại trên màn hình lên Google Sheets (ghi đè 2 tab VatTu và BaoGiaNCC)?")) {
+        return;
+      }
+      const ok = await postToGoogleSheets({ action: "syncAll", materials });
+      if (ok) showToast("Đã đẩy toàn bộ dữ liệu lên Google Sheets!");
+    }
+
+    function setupAutoRefresh() {
+      if (refreshTimer) clearInterval(refreshTimer);
+      if (appConfig.apiUrl && appConfig.autoRefreshSec > 0) {
+        refreshTimer = setInterval(() => {
+          // Không tự làm mới khi người dùng đang gõ vào ô nhập liệu
+          const activeTag = document.activeElement ? document.activeElement.tagName : "";
+          if (activeTag !== "INPUT" && activeTag !== "SELECT") {
+            syncFromGoogleSheets(false);
+          }
+        }, appConfig.autoRefreshSec * 1000);
+      }
+    }
+
+    function openConfigModal() {
+      document.getElementById("cfgApiUrl").value = appConfig.apiUrl || "";
+      document.getElementById("cfgApiToken").value = appConfig.token || "";
+      document.getElementById("cfgAutoRefresh").value = String(appConfig.autoRefreshSec || 0);
+      document.getElementById("configModal").classList.add("open");
+    }
+
+    function closeConfigModal() {
+      document.getElementById("configModal").classList.remove("open");
+    }
+
+    function saveConfig() {
+      const apiUrl = document.getElementById("cfgApiUrl").value.trim();
+      const token = document.getElementById("cfgApiToken").value.trim();
+      const autoRefreshSec = Number(document.getElementById("cfgAutoRefresh").value);
+      appConfig = { apiUrl, token, autoRefreshSec };
+      saveConfigToStorage(appConfig);
+      closeConfigModal();
+      setupAutoRefresh();
+      if (apiUrl) {
+        syncFromGoogleSheets(true);
+      } else {
+        setSyncStatus("", "Chế độ lưu cục bộ (Chưa cấu hình URL Google Sheets Web App)");
+      }
+    }
+
+    function copyAppsScriptCode() {
+      const code = document.getElementById("appsScriptTemplate").textContent;
+      navigator.clipboard.writeText(code).then(() => {
+        showToast("Đã sao chép mã Google Apps Script vào bộ nhớ tạm!");
+      });
+    }
+
+    // =========================================================================
+    // LOGIC XỬ LÝ VẬT TƯ & BÁO GIÁ
+    // =========================================================================
+    function resetDefaultData() {
+      if (confirm("Khôi phục lại danh sách vật tư mặc định ban đầu trên trình duyệt?")) {
+        materials = JSON.parse(JSON.stringify(defaultMaterials));
+        saveMaterialsLocal();
+        selectedCode = "VL001";
+        renderAll();
+        showToast("Đã khôi phục dữ liệu mặc định!");
+      }
+    }
+
+    function getNextMaterialCode() {
+      let maxNum = 0;
+      materials.forEach(m => {
+        const match = m.code.match(/(\d+)$/);
+        if (match) {
+          const n = parseInt(match[1], 10);
+          if (n > maxNum) maxNum = n;
+        }
+      });
+      return "VL" + String(maxNum + 1).padStart(3, "0");
+    }
+
+    function removeVietnameseTones(str) {
+      return str
+        .normalize("NFD")
+        .replace(/[̀-ͯ]/g, "")
+        .replace(/đ/g, "d")
+        .replace(/Đ/g, "D")
+        .toLowerCase();
+    }
+
+    function formatVND(num) {
+      if (!num || num === 0) return "—";
+      return Math.round(num).toLocaleString("vi-VN");
+    }
+
+    function getMinSupplierPrice(item) {
+      if (!item.quotes || item.quotes.length === 0) return 0;
+      return Math.min(...item.quotes.map(q => q.priceNoVat));
+    }
+
+    function getFilteredMaterials() {
+      const q = removeVietnameseTones(document.getElementById("searchInput").value.trim());
+      const cat = document.getElementById("categoryFilter").value;
+      const reg = document.getElementById("regionFilter").value;
+      const hideInactive = document.getElementById("hideInactiveChk").checked;
+
+      return materials.filter(item => {
+        if (hideInactive && (!item.active || item.stdPrice <= 0)) return false;
+        if (cat !== "ALL" && item.category !== cat) return false;
+        if (reg !== "ALL" && item.region !== reg) return false;
+
+        if (q) {
+          const hayStack = removeVietnameseTones(
+            [
+              item.code,
+              item.name,
+              item.category,
+              item.region,
+              ...item.quotes.map(s => s.supplier + " " + s.loc)
+            ].join(" ")
+          );
+          if (!hayStack.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderKPIs() {
+      const total = materials.length;
+      const activeCount = materials.filter(m => m.active && m.stdPrice > 0).length;
+      const inactiveCount = total - activeCount;
+      const totalQuotes = materials.reduce((acc, m) => acc + m.quotes.length, 0);
+      const cartCount = materials.filter(m => m.inCart).length;
+
+      document.getElementById("kpiTotal").textContent = total;
+      document.getElementById("kpiActive").textContent = activeCount;
+      document.getElementById("kpiQuotes").textContent = totalQuotes;
+      document.getElementById("inactiveCount").textContent = inactiveCount;
+
+      document.getElementById("badgeStd").textContent = total;
+      document.getElementById("badgeCompare").textContent = activeCount;
+      document.getElementById("badgeQuotes").textContent = totalQuotes;
+      document.getElementById("badgeCart").textContent = cartCount;
+    }
+
+    function renderStdTable() {
+      const list = getFilteredMaterials();
+      const tbody = document.getElementById("stdTableBody");
+      tbody.innerHTML = "";
+
+      const nextCode = getNextMaterialCode();
+      const defaultCat = document.getElementById("categoryFilter").value !== "ALL"
+        ? document.getElementById("categoryFilter").value
+        : "02. Bê tông, Cốt liệu & Ván khuôn";
+      const defaultReg = document.getElementById("regionFilter").value !== "ALL"
+        ? document.getElementById("regionFilter").value
+        : "Miền Bắc (HN/HY/VP)";
+
+      const quickTr = document.createElement("tr");
+      quickTr.className = "quick-add-row";
+      quickTr.innerHTML = `
+        <td><input type="text" id="qCode" class="quick-input" value="${nextCode}" style="font-weight:700; text-align:center;" /></td>
+        <td>
+          <input type="text" id="qName" class="quick-input" placeholder="+ Nhập nhanh tên vật tư mới..." style="margin-bottom:4px;" />
+          <select id="qCat" class="quick-input" style="font-size:11.5px; padding:4px 6px;">
+            <option value="01. Vật tư thô & Xây trát" ${defaultCat === "01. Vật tư thô & Xây trát" ? "selected" : ""}>01. Vật tư thô & Xây trát</option>
+            <option value="02. Bê tông, Cốt liệu & Ván khuôn" ${defaultCat === "02. Bê tông, Cốt liệu & Ván khuôn" ? "selected" : ""}>02. Bê tông, Cốt liệu & Ván khuôn</option>
+            <option value="03. Thép xây dựng (Cốt thép)" ${defaultCat === "03. Thép xây dựng (Cốt thép)" ? "selected" : ""}>03. Thép xây dựng (Cốt thép)</option>
+            <option value="04. Hạ tầng & Cấp thoát nước" ${defaultCat === "04. Hạ tầng & Cấp thoát nước" ? "selected" : ""}>04. Hạ tầng & Cấp thoát nước</option>
+            <option value="05. Kết cấu thép & Tôn bao che" ${defaultCat === "05. Kết cấu thép & Tôn bao che" ? "selected" : ""}>05. Kết cấu thép & Tôn bao che</option>
+          </select>
+        </td>
+        <td><input type="text" id="qUnit" class="quick-input" placeholder="ĐVT" value="m3" style="text-align:center;" /></td>
+        <td><input type="number" id="qPrice" class="quick-input" placeholder="Đơn giá..." style="text-align:right;" /></td>
+        <td class="num" style="font-size:11.5px; color:#64748b;">Tự động</td>
+        <td>
+          <select id="qReg" class="quick-input" style="font-size:11.5px;">
+            <option value="Miền Bắc (HN/HY/VP)" ${defaultReg === "Miền Bắc (HN/HY/VP)" ? "selected" : ""}>Miền Bắc (HN/HY/VP)</option>
+            <option value="Bắc Ninh / Hưng Yên" ${defaultReg === "Bắc Ninh / Hưng Yên" ? "selected" : ""}>Bắc Ninh / Hưng Yên</option>
+            <option value="Thái Nguyên / Vĩnh Phúc" ${defaultReg === "Thái Nguyên / Vĩnh Phúc" ? "selected" : ""}>Thái Nguyên / Vĩnh Phúc</option>
+          </select>
+        </td>
+        <td><input type="text" id="qDate" class="quick-input" value="11/12/2026" style="text-align:center; font-size:11.5px;" /></td>
+        <td class="center" style="color:#64748b; font-size:11.5px;">—</td>
+        <td class="center">
+          <button class="btn-quick-save" onclick="quickAddMaterial()">+ Thêm VT</button>
+        </td>
+      `;
+      tbody.appendChild(quickTr);
+
+      list.forEach(item => {
+        const minNcc = getMinSupplierPrice(item);
+        const tr = document.createElement("tr");
+        if (item.code === selectedCode) tr.classList.add("selected");
+        tr.onclick = () => {
+          selectedCode = item.code;
+          renderStdTable();
+          renderDetailPanel();
+        };
+
+        tr.innerHTML = `
+          <td class="mat-code">${item.code}</td>
+          <td>
+            <div class="mat-name">${item.name}</div>
+            <div class="mat-cat">${item.category}</div>
+          </td>
+          <td class="center">${item.unit}</td>
+          <td class="num price-val">${formatVND(item.stdPrice)}</td>
+          <td class="num min-ncc-val">${minNcc > 0 ? formatVND(minNcc) : "—"}</td>
+          <td style="font-size: 12.5px; color: #475569;">${item.region}</td>
+          <td class="center" style="font-size: 12.5px;">${item.updated}</td>
+          <td class="center">
+            <button class="btn-cart-mini ${item.inCart ? 'in-cart' : ''}" 
+              onclick="event.stopPropagation(); toggleCart('${item.code}')">
+              ${item.inCart ? '✓' : '+'}
+            </button>
+          </td>
+          <td class="center">
+            <button class="btn-row-add-quote" 
+              onclick="event.stopPropagation(); openQuoteModalFor('${item.code}')">
+              + Thêm giá
+            </button>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    async function quickAddMaterial() {
+      const code = document.getElementById("qCode").value.trim().toUpperCase();
+      const name = document.getElementById("qName").value.trim();
+      const category = document.getElementById("qCat").value;
+      const unit = document.getElementById("qUnit").value.trim() || "cái";
+      const stdPrice = parseFloat(document.getElementById("qPrice").value);
+      const region = document.getElementById("qReg").value;
+      const updated = document.getElementById("qDate").value.trim() || "11/12/2026";
+
+      if (!code || !name || isNaN(stdPrice) || stdPrice <= 0) {
+        alert("Vui lòng nhập đầy đủ Mã VT, Tên vật tư và Đơn giá chuẩn (> 0).");
+        return;
+      }
+
+      if (materials.some(m => m.code.toUpperCase() === code)) {
+        alert(`Mã vật tư ${code} đã tồn tại!`);
+        return;
+      }
+
+      const newMat = {
+        code,
+        category,
+        name,
+        unit,
+        stdPrice: Math.round(stdPrice),
+        region,
+        updated,
+        active: true,
+        inCart: false,
+        cartQty: 1,
+        cartMarkup: 1.05,
+        quotes: []
+      };
+
+      materials.unshift(newMat);
+      selectedCode = code;
+      saveMaterialsLocal();
+      renderAll();
+      showToast(`Đã thêm vật tư ${code} — ${name}`);
+      await postToGoogleSheets({ action: "addMaterial", material: newMat });
+    }
+
+    function openNewMaterialModal() {
+      document.getElementById("nmCode").value = getNextMaterialCode();
+      document.getElementById("nmName").value = "";
+      document.getElementById("nmUnit").value = "m3";
+      document.getElementById("nmPrice").value = "";
+      document.getElementById("newMatModal").classList.add("open");
+    }
+
+    function closeNewMaterialModal() {
+      document.getElementById("newMatModal").classList.remove("open");
+    }
+
+    async function saveNewMaterial() {
+      const code = document.getElementById("nmCode").value.trim().toUpperCase();
+      const name = document.getElementById("nmName").value.trim();
+      const unit = document.getElementById("nmUnit").value.trim() || "cái";
+      const category = document.getElementById("nmCategory").value;
+      const stdPrice = parseFloat(document.getElementById("nmPrice").value);
+      const region = document.getElementById("nmRegion").value;
+      const updated = document.getElementById("nmDate").value.trim() || "11/12/2026";
+      const inCart = document.getElementById("nmInCart").value === "true";
+
+      if (!code || !name || isNaN(stdPrice) || stdPrice <= 0) {
+        alert("Vui lòng nhập đầy đủ Mã VT, Tên vật tư và Đơn giá chuẩn hợp lệ.");
+        return;
+      }
+
+      if (materials.some(m => m.code.toUpperCase() === code)) {
+        alert(`Mã vật tư ${code} đã tồn tại!`);
+        return;
+      }
+
+      const newMat = {
+        code,
+        category,
+        name,
+        unit,
+        stdPrice: Math.round(stdPrice),
+        region,
+        updated,
+        active: true,
+        inCart,
+        cartQty: 1,
+        cartMarkup: 1.05,
+        quotes: []
+      };
+
+      materials.unshift(newMat);
+      selectedCode = code;
+      saveMaterialsLocal();
+      closeNewMaterialModal();
+      renderAll();
+      showToast(`Đã thêm mới mã vật tư ${code}!`);
+      await postToGoogleSheets({ action: "addMaterial", material: newMat });
+    }
+
+    function renderDetailPanel() {
+      const panel = document.getElementById("detailPanel");
+      const item = materials.find(m => m.code === selectedCode) || materials[0];
+      if (!item) return;
+
+      const sortedQuotes = [...item.quotes].sort((a, b) => a.priceNoVat - b.priceNoVat);
+      const maxPrice = sortedQuotes.length > 0 ? Math.max(...sortedQuotes.map(q => q.priceNoVat)) : 1;
+
+      let quotesHtml = "";
+      if (sortedQuotes.length === 0) {
+        quotesHtml = `<p style="color:#64748b; font-size:13px; padding: 12px 0;">Chưa có dữ liệu báo giá nhà cung cấp cho mã này.</p>`;
+      } else {
+        quotesHtml = sortedQuotes.map(q => {
+          const pct = Math.min(100, Math.round((q.priceNoVat / maxPrice) * 100));
+          return `
+            <div class="sup-card">
+              <div class="sup-header">
+                <div class="sup-name">${q.supplier}</div>
+                <div class="sup-price-novat">${formatVND(q.priceNoVat)}</div>
+              </div>
+              <div class="sup-loc">${q.loc} · ${q.date}</div>
+              <div class="price-bar-bg">
+                <div class="price-bar-fill" style="width: ${pct}%"></div>
+              </div>
+              <div class="sup-terms">${q.terms}</div>
+            </div>
+          `;
+        }).join("");
+      }
+
+      panel.innerHTML = `
+        <div class="detail-meta-top">${item.code} · ${item.category}</div>
+        <div class="detail-title">${item.name}</div>
+        <div class="detail-price-big">${formatVND(item.stdPrice)} <span>đ/${item.unit}</span></div>
+        <div class="detail-sub">Trước VAT · Template VPA v5 (Giá V7) · ${item.region} · ${item.updated} · ${item.active ? 'Đang áp dụng' : 'Ngừng dùng'}</div>
+        <div class="supplier-list">${quotesHtml}</div>
+        <div class="detail-actions">
+          <button class="btn-cart-action ${item.inCart ? 'added' : 'add'}" onclick="toggleCart('${item.code}')">
+            ${item.inCart ? 'Đã có trong giỏ (Bấm để bỏ chọn)' : '+ Thêm vào giỏ chào giá'}
+          </button>
+          <button class="btn-detail-quote" onclick="openQuoteModalFor('${item.code}')">
+            + Cập nhật thêm báo giá NCC cho mã này
+          </button>
+        </div>
+      `;
+    }
+
+    function renderCompareTable() {
+      const tbody = document.getElementById("compareTableBody");
+      tbody.innerHTML = "";
+      materials.filter(m => m.active && m.stdPrice > 0).forEach(item => {
+        const sorted = [...item.quotes].sort((a, b) => a.priceNoVat - b.priceNoVat);
+        const best = sorted[0];
+        const minP = best ? best.priceNoVat : 0;
+        const diff = minP > 0 ? item.stdPrice - minP : 0;
+
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td class="mat-code">${item.code}</td>
+          <td class="mat-name">${item.name}</td>
+          <td class="center">${item.unit}</td>
+          <td class="num price-val">${formatVND(item.stdPrice)}</td>
+          <td class="num min-ncc-val">${minP > 0 ? formatVND(minP) : "—"}</td>
+          <td class="num" style="color:${diff >= 0 ? '#16a34a' : '#dc2626'}; font-weight:600;">
+            ${minP > 0 ? (diff >= 0 ? '+' : '') + formatVND(diff) : "—"}
+          </td>
+          <td>${best ? best.supplier : "Chưa có báo giá"}</td>
+          <td class="center">${item.quotes.length}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function renderQuotesTable() {
+      const tbody = document.getElementById("quotesTableBody");
+      tbody.innerHTML = "";
+      materials.forEach(item => {
+        item.quotes.forEach(q => {
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="mat-code">${item.code}</td>
+            <td class="mat-name">${item.name}</td>
+            <td style="font-weight:600;">${q.supplier}</td>
+            <td>${q.loc}</td>
+            <td class="num">${formatVND(q.priceVat)}</td>
+            <td class="center">${Math.round(q.vat * 100)}%</td>
+            <td class="num min-ncc-val">${formatVND(q.priceNoVat)}</td>
+            <td class="center">${q.date}</td>
+            <td style="font-size:12px; color:#475569;">${q.terms}</td>
+          `;
+          tbody.appendChild(tr);
+        });
+      });
+    }
+
+    function renderCartTable() {
+      const tbody = document.getElementById("cartTableBody");
+      tbody.innerHTML = "";
+      let grandTotal = 0;
+
+      const cartItems = materials.filter(m => m.inCart);
+      if (cartItems.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="center" style="padding:24px; color:#64748b;">Chưa có vật tư nào trong giỏ chào giá. Bấm dấu (+) ở bảng Đơn giá chuẩn để thêm.</td></tr>`;
+      } else {
+        cartItems.forEach(item => {
+          const bidPrice = Math.round(item.stdPrice * item.cartMarkup);
+          const lineTotal = Math.round(bidPrice * item.cartQty);
+          grandTotal += lineTotal;
+
+          const tr = document.createElement("tr");
+          tr.innerHTML = `
+            <td class="mat-code">${item.code}</td>
+            <td class="mat-name">${item.name}</td>
+            <td class="center">${item.unit}</td>
+            <td class="num">${formatVND(item.stdPrice)}</td>
+            <td class="num">
+              <input type="number" value="${item.cartQty}" min="0" style="width:105px; padding:4px 6px; text-align:right; border:1px solid #cbd5e1; border-radius:4px;"
+                onchange="updateCartItem('${item.code}', 'qty', this.value)" />
+            </td>
+            <td class="num">
+              <input type="number" step="0.01" value="${item.cartMarkup}" min="0.5" style="width:80px; padding:4px 6px; text-align:right; border:1px solid #cbd5e1; border-radius:4px;"
+                onchange="updateCartItem('${item.code}', 'markup', this.value)" />
+            </td>
+            <td class="num price-val">${formatVND(bidPrice)}</td>
+            <td class="num min-ncc-val">${formatVND(lineTotal)}</td>
+            <td class="center">
+              <button class="btn-cart-mini" style="color:#dc2626; border-color:#fecaca;" onclick="toggleCart('${item.code}')">✕</button>
+            </td>
+          `;
+          tbody.appendChild(tr);
+        });
+      }
+
+      document.getElementById("cartTotalVal").textContent = formatVND(grandTotal) + " đ";
+    }
+
+    async function updateCartItem(code, field, val) {
+      const item = materials.find(m => m.code === code);
+      if (!item) return;
+      if (field === "qty") item.cartQty = parseFloat(val) || 0;
+      if (field === "markup") item.cartMarkup = parseFloat(val) || 1;
+      saveMaterialsLocal();
+      renderCartTable();
+      await postToGoogleSheets({
+        action: "updateCart",
+        code: item.code,
+        inCart: item.inCart,
+        cartQty: item.cartQty,
+        cartMarkup: item.cartMarkup
+      });
+    }
+
+    async function toggleCart(code) {
+      const item = materials.find(m => m.code === code);
+      if (!item) return;
+      item.inCart = !item.inCart;
+      saveMaterialsLocal();
+      renderAll();
+      await postToGoogleSheets({
+        action: "updateCart",
+        code: item.code,
+        inCart: item.inCart,
+        cartQty: item.cartQty,
+        cartMarkup: item.cartMarkup
+      });
+    }
+
+    function switchTab(tabId, btn) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+      document.querySelectorAll(".tab-view").forEach(v => v.classList.remove("active"));
+      btn.classList.add("active");
+      document.getElementById(tabId).classList.add("active");
+    }
+
+    function openQuoteModalFor(code) {
+      selectedCode = code;
+      openQuoteModal();
+    }
+
+    function openQuoteModal() {
+      const sel = document.getElementById("mMatCode");
+      sel.innerHTML = materials.map(m => `<option value="${m.code}" ${m.code === selectedCode ? 'selected' : ''}>${m.code} — ${m.name}</option>`).join("");
+      document.getElementById("quoteModal").classList.add("open");
+    }
+
+    function closeQuoteModal() {
+      document.getElementById("quoteModal").classList.remove("open");
+    }
+
+    async function saveNewQuote() {
+      const code = document.getElementById("mMatCode").value;
+      const supplier = document.getElementById("mSupplier").value.trim();
+      const loc = document.getElementById("mLocation").value.trim() || "Miền Bắc";
+      const date = document.getElementById("mDate").value.trim() || "11/12/2026";
+      const priceVat = parseFloat(document.getElementById("mPriceVat").value);
+      const vat = parseFloat(document.getElementById("mVatRate").value);
+      const termsInput = document.getElementById("mTerms").value.trim();
+
+      if (!supplier || isNaN(priceVat) || priceVat <= 0) {
+        alert("Vui lòng nhập đầy đủ Tên nhà cung cấp và Đơn giá gồm VAT hợp lệ.");
+        return;
+      }
+
+      const item = materials.find(m => m.code === code);
+      let newQuote = null;
+      if (item) {
+        const priceNoVat = Math.round(priceVat / (1 + vat));
+        const terms = `${formatVND(priceVat)} đ/${item.unit} gồm VAT ${Math.round(vat*100)}%, ${termsInput || 'giao tại chân công trình'}`;
+        newQuote = { supplier, loc, date, priceVat, vat, priceNoVat, terms };
+        item.quotes.push(newQuote);
+        item.updated = date;
+        if (item.stdPrice === 0) {
+          item.stdPrice = priceNoVat;
+          item.active = true;
+        }
+        selectedCode = code;
+      }
+
+      document.getElementById("mSupplier").value = "";
+      document.getElementById("mPriceVat").value = "";
+      document.getElementById("mTerms").value = "";
+      saveMaterialsLocal();
+      closeQuoteModal();
+      renderAll();
+      showToast(`Đã cập nhật báo giá NCC cho mã ${code}!`);
+      if (newQuote) {
+        await postToGoogleSheets({ action: "addQuote", code, quote: newQuote });
+      }
+    }
+
+    function exportCSV() {
+      const rows = [["Ma VT", "Nhom", "Ten vat tu", "DVT", "Don gia chuan truoc VAT", "Thap nhat NCC", "Khu vuc", "Cap nhat"]];
+      getFilteredMaterials().forEach(m => {
+        rows.push([m.code, `"${m.category}"`, `"${m.name}"`, m.unit, m.stdPrice, getMinSupplierPrice(m), `"${m.region}"`, m.updated]);
+      });
+      downloadCSV(rows, "VPA_DonGiaChuan_2026.csv");
+    }
+
+    function exportCartCSV() {
+      const rows = [["Ma VT", "Ten vat tu", "DVT", "Don gia goc", "Khoi luong", "He so thau", "Don gia chao thau", "Thanh tien truoc VAT"]];
+      materials.filter(m => m.inCart).forEach(m => {
+        const bid = Math.round(m.stdPrice * m.cartMarkup);
+        rows.push([m.code, `"${m.name}"`, m.unit, m.stdPrice, m.cartQty, m.cartMarkup, bid, Math.round(bid * m.cartQty)]);
+      });
+      downloadCSV(rows, "VPA_GioChaoGia_2026.csv");
+    }
+
+    function downloadCSV(rows, filename) {
+      const csvContent = "﻿" + rows.map(e => e.join(",")).join("\n");
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function renderAll() {
+      renderKPIs();
+      renderStdTable();
+      renderDetailPanel();
+      renderCompareTable();
+      renderQuotesTable();
+      renderCartTable();
+    }
+
+    document.getElementById("searchInput").addEventListener("input", renderAll);
+    document.getElementById("categoryFilter").addEventListener("change", renderAll);
+    document.getElementById("regionFilter").addEventListener("change", renderAll);
+
+    // Khởi tạo ứng dụng
+    renderAll();
+    if (appConfig.apiUrl) {
+      syncFromGoogleSheets(false);
+      setupAutoRefresh();
+    }
+  </script>
+</body>
+</html>
